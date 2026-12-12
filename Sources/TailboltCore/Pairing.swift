@@ -103,9 +103,10 @@ public final class PairRequest: @unchecked Sendable {
                 break
             }
         }
-        lock.lock(); let ok = accepted && !gaveUp; let why = reason; lock.unlock()
+        lock.lock(); var ok = accepted && !gaveUp; let why = reason; lock.unlock()
         if ok {
-            try? control.send(Msg(t: "pair-ok"))
+            // Paired only if the sender really got the answer; otherwise trust would be one-sided.
+            ok = (try? control.send(Msg(t: "pair-ok"))) != nil
         } else if !gaveUp {
             var m = Msg(t: "decline"); m.reason = why ?? "Declined"   // English on the wire
             try? control.send(m)
