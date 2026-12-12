@@ -83,12 +83,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !files.isEmpty { ShelfController.shared.show(at: nil, files: files, keyboard: true) }
     }
 
-    /// tailbolt://send?path=/a&path=/b — used by the Share extension.
+    /// tailbolt://send?n=<nonce> — from the Share extension. The files come through ShareHandoff, never from the
+    /// link itself, so a web page cannot pre-load a file. A link without a valid handoff does nothing.
     @objc func handleURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         guard let s = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
-              let comps = URLComponents(string: s) else { return }
-        let paths = comps.queryItems?.filter { $0.name == "path" }.compactMap(\.value) ?? []
-        let files = paths.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+              let url = URL(string: s) else { return }
+        let files = ShareHandoff.take(url)
+        guard !files.isEmpty else { return }
         ShelfController.shared.show(at: nil, files: files, keyboard: true)
     }
 

@@ -53,7 +53,7 @@ mkdir -p "$APPEX/Contents/MacOS"
 SHARE_SLICES=()
 for arch in $ARCHS; do
   swiftc -O -sdk "$SDK" -target "$arch-apple-macos14.0" -parse-as-library -module-name TailboltShare \
-    ShareExtension/ShareViewController.swift -Xlinker -e -Xlinker _NSExtensionMain -framework AppKit \
+    ShareExtension/ShareViewController.swift Sources/Tailbolt/ShareHandoff.swift -Xlinker -e -Xlinker _NSExtensionMain -framework AppKit \
     -o "$BIN/TailboltShare-$arch"
   SHARE_SLICES+=("$BIN/TailboltShare-$arch")
 done

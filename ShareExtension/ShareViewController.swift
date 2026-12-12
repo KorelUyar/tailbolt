@@ -28,11 +28,7 @@ final class ShareViewController: NSViewController {
             }
         }
         group.notify(queue: .main) {
-            var c = URLComponents()
-            c.scheme = "tailbolt"
-            c.host = "send"
-            c.queryItems = paths.map { URLQueryItem(name: "path", value: $0) }
-            if let url = c.url { NSWorkspace.shared.open(url) }
+            if !paths.isEmpty, let url = ShareHandoff.offer(paths: paths) { NSWorkspace.shared.open(url) }
             self.extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
         }
     }
