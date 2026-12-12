@@ -110,9 +110,9 @@ final class Updater {
         return Release(version: version, zip: zipURL, page: page)
     }
 
-    /// "2.10" > "2.9", "2.3.0" == "2.3".
+    /// "2.10" > "2.9", "2.3.0" == "2.3". Each part counts by its leading digits ("4-rc1" is 4, not 41).
     nonisolated static func isNewer(_ a: String, than b: String) -> Bool {
-        func parts(_ s: String) -> [Int] { s.split(separator: ".").map { Int($0.filter(\.isNumber)) ?? 0 } }
+        func parts(_ s: String) -> [Int] { s.split(separator: ".").map { Int(String($0.prefix(while: \.isNumber))) ?? 0 } }
         var x = parts(a), y = parts(b)
         let n = max(x.count, y.count)
         x += Array(repeating: 0, count: n - x.count)
