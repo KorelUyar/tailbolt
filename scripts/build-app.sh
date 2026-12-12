@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="2.3.2"
+VERSION="2.3.3"
 BUILD="$(date +%Y%m%d%H%M)"
 # The macOS 27 SDK needs Xcode's SwiftUI macro plugin; the 26.5 SDK builds fine with the CLT alone.
 SDK="${TAILBOLT_SDK:-/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk}"
@@ -38,11 +38,10 @@ cp "$BIN/Tailbolt" "$APP/Contents/MacOS/Tailbolt"
 cp "$BIN/tailbolt-cli" "$APP/Contents/Resources/tailbolt-cli"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" Resources/Info.plist > "$APP/Contents/Info.plist"
 
-# Icon (rendered per size by the script) + menu-bar template glyphs (pre-rendered in Resources/,
-# regenerate with: swift scripts/make-icon.swift --menubar Resources)
-ICONSET="$(mktemp -d)/AppIcon.iconset"
-swift scripts/make-icon.swift "$ICONSET"
-iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+# App icon: AppIcon.icns (light, every macOS) + Assets.car compiled from AppIcon.icon (macOS 26 light/dark
+# look); see Resources/AppIcon/README.md. Menu-bar template glyphs are pre-rendered in Resources/
+# (regenerate with: swift scripts/make-icon.swift --menubar Resources)
+cp Resources/AppIcon/AppIcon.icns Resources/AppIcon/Assets.car "$APP/Contents/Resources/"
 cp Resources/menubar*.png "$APP/Contents/Resources/"
 # Localizations: English is the source language, German comes from de.lproj
 cp -R Resources/en.lproj Resources/de.lproj "$APP/Contents/Resources/"

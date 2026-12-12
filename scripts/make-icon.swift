@@ -1,4 +1,5 @@
-// Tailbolt app icon + menu-bar glyph renderer — concept "pure-bolt".
+// Tailbolt menu-bar glyph renderer (and the old "pure-bolt" app icon, replaced in 2.3.3 by the
+// character icon in Resources/AppIcon/; the build no longer uses this script for the app icon).
 //
 // A single custom-drawn lightning bolt: broad, rounded top, gently curved edges, a sharp white-hot
 // tip landing bottom-right. Crisp white body (top-lit, white → #F2EEFF), violet bloom and a faint

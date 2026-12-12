@@ -1,0 +1,46 @@
+{
+  "fill": {
+    "solid": "srgb:0.43137,0.27059,0.88627,1.00000"
+  },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.32941,0.19608,0.74510,1.00000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "name": "tailbolt",
+          "image-name-specializations": [
+            {
+              "value": "tailbolt-light.png"
+            },
+            {
+              "appearance": "dark",
+              "value": "tailbolt-dark.png"
+            }
+          ],
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "specular": false
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
