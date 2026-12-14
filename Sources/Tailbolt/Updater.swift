@@ -49,6 +49,12 @@ final class Updater {
     func start() {
         guard canInstall else { return }
         if Self.selfTest != nil {
+            // Dev aid on top of the self-test: TAILBOLT_UPDATE_MOCK=<dir> answers GitHub from that folder
+            // (latest.json for the API, the asset by its file name), so the whole path is tested offline.
+            if let mock = ProcessInfo.processInfo.environment["TAILBOLT_UPDATE_MOCK"] {
+                UpdateMock.dir = URL(fileURLWithPath: mock, isDirectory: true)
+                URLProtocol.registerClass(UpdateMock.self)
+            }
             check()
             Task {
                 while isChecking { try? await Task.sleep(for: .milliseconds(100)) }
@@ -223,4 +229,28 @@ final class Updater {
         try? p.run()
         NSApp.terminate(nil)
     }
+}
+
+/// Only with TAILBOLT_UPDATE_SELFTEST + TAILBOLT_UPDATE_MOCK: serves api.github.com and github.com from a folder.
+final class UpdateMock: URLProtocol {
+    nonisolated(unsafe) static var dir: URL?
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        guard dir != nil, let host = request.url?.host else { return false }
+        return host == "api.github.com" || host == "github.com"
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let dir = Self.dir else { return }
+        let name = url.host == "api.github.com" ? "latest.json" : url.lastPathComponent
+        let data = try? Data(contentsOf: dir.appendingPathComponent(name))
+        let response = HTTPURLResponse(url: url, statusCode: data == nil ? 404 : 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if let data { client?.urlProtocol(self, didLoad: data) }
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }
