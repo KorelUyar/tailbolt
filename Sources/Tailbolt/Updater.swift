@@ -1,4 +1,5 @@
 import AppKit
+import Security
 import Observation
 import TailboltCore
 
@@ -105,7 +106,8 @@ final class Updater {
         let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
         let assets = json["assets"] as? [[String: Any]] ?? []
         guard let zip = assets.first(where: { $0["name"] as? String == "Tailbolt.zip" })?["browser_download_url"] as? String,
-              let zipURL = URL(string: zip), zipURL.scheme == "https", zipURL.host == "github.com" else { return nil }
+              let zipURL = URL(string: zip), zipURL.scheme == "https", zipURL.host == "github.com",
+              zipURL.path.hasPrefix("/KorelUyar/tailbolt/releases/download/") else { return nil }
         let page = (json["html_url"] as? String).flatMap(URL.init(string:)) ?? releasesPage
         return Release(version: version, zip: zipURL, page: page)
     }
@@ -165,12 +167,35 @@ final class Updater {
               !isNewer(currentVersion, than: newVersion) else {
             throw UpdateError.message(String(localized: "The download isn’t a valid Tailbolt"))
         }
-        try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path])
+        try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", "-R=\(signerRequirement)", app.path])
         _ = try? run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", app.path])
         guard fm.isWritableFile(atPath: target.deletingLastPathComponent().path) else {
             throw UpdateError.message(String(localized: "No permission to replace \(target.path) – install the update by hand"))
         }
         _ = try fm.replaceItemAt(target, withItemAt: app)
+    }
+
+    /// Who must have signed an update: the same bundle identifier always, and once this build carries a team
+    /// (Developer ID) the same team too. Ad-hoc builds have no signer to pin, so the identifier is all there is.
+    nonisolated static var signerRequirement: String {
+        let id = Bundle.main.bundleIdentifier ?? "com.koreluyar.tailbolt"
+        var requirement = "identifier \"\(id)\""
+        if let team = ownTeamID {
+            requirement += " and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+        }
+        return requirement
+    }
+
+    private nonisolated static var ownTeamID: String? {
+        var code: SecCode?
+        var staticCode: SecStaticCode?
+        var info: CFDictionary?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
+              SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let dict = info as? [String: Any],
+              let team = dict[kSecCodeInfoTeamIdentifier as String] as? String, !team.isEmpty else { return nil }
+        return team
     }
 
     @discardableResult
