@@ -112,6 +112,9 @@ public final class OutgoingTransfer: TransferBase {
     /// Tailbolt it runs ("2.0" there means the note was sent but nobody will see it).
     public private(set) var receiverShowsNotes: Bool?
     public private(set) var receiverVersion: String?
+    /// Why the first connection failed (`.other` for every other failure): set before the state turns `.failed`,
+    /// on the same thread, so an `onStateChange` callback can read it there. Drives the tile's short label.
+    public private(set) var failureKind: SocketError.Kind = .other
 
     private let myName: String
     private var sources: [String?] = []
@@ -174,15 +177,15 @@ public final class OutgoingTransfer: TransferBase {
     static func connectAdvice(_ e: SocketError, device: String, isMac: Bool) -> SocketError {
         switch e.kind {
         case .timeout where !isMac:
-            return SocketError(
+            return SocketError(kind: .timeout,
                 String(localized: "\(device) isn’t answering. On that device, Tailscale must allow incoming connections, and the tailnet’s access rules must let your devices reach it."),
                 english: "\(device) isn’t answering. On that device, Tailscale must allow incoming connections, and the tailnet’s access rules must let your devices reach it.")
         case .timeout:
-            return SocketError(
+            return SocketError(kind: .timeout,
                 String(localized: "\(device) isn’t answering. On that Mac, Tailscale must allow incoming connections (Tailscale menu → Allow incoming connections), and the tailnet’s access rules must let your devices reach it."),
                 english: "\(device) isn’t answering. On that Mac, Tailscale must allow incoming connections (Tailscale menu → Allow incoming connections), and the tailnet’s access rules must let your devices reach it.")
         case .refused:
-            return SocketError(
+            return SocketError(kind: .refused,
                 String(localized: "\(device) is online but Tailbolt isn’t open there. Ask them to open Tailbolt."),
                 english: "\(device) is online but Tailbolt isn’t open there. Ask them to open Tailbolt.")
         case .other:
@@ -190,11 +193,24 @@ public final class OutgoingTransfer: TransferBase {
         }
     }
 
+    /// The device tile's short status for a failed send (fits its ~84 pt subtitle); the full sentence with the
+    /// next step is `connectAdvice`.
+    public static func tileLabel(_ kind: SocketError.Kind) -> String {
+        switch kind {
+        case .timeout: return String(localized: "Not answering")
+        case .refused: return String(localized: "Tailbolt closed")
+        case .other: return String(localized: "Failed")
+        }
+    }
+
     private func run() {
         do {
             let control: Socket
             do { control = try Socket.connect(host: host, port: port, timeout: 8) }
-            catch let e as SocketError where e.kind != .other { throw Self.connectAdvice(e, device: peerName ?? host, isMac: peerIsMac) }
+            catch let e as SocketError where e.kind != .other {
+                failureKind = e.kind
+                throw Self.connectAdvice(e, device: peerName ?? host, isMac: peerIsMac)
+            }
             track(control)
             defer { untrack(control); control.close() }
 

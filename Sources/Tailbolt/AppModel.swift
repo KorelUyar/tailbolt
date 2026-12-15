@@ -74,6 +74,8 @@ final class TransferItem: Identifiable {
         }
     }
     var savedURLs: [URL] = []
+    /// Outgoing: why the first connection failed (the receiver isn't answering / Tailbolt isn't open there).
+    var failureKind: SocketError.Kind = .other
     /// The sender's message: typed in the shelf (outgoing) or shown on the request card (incoming).
     var note: String?
     /// Outgoing: the receiver runs a Tailbolt without notes (2.0/2.1) – the files arrive, the note isn't shown there.
@@ -106,6 +108,15 @@ final class TransferItem: Identifiable {
     }
 
     var isActive: Bool { !state.isTerminal }
+
+    /// The full sentence with the next step when a send failed for a reason the user can act on, else nil.
+    var failureAdvice: String? {
+        guard case .failed(let reason) = state, failureKind != .other else { return nil }
+        return reason
+    }
+
+    /// Seconds a declined/failed result stays on the device tile: long enough to read the advice when there is one.
+    var resultVisibleSeconds: TimeInterval { failureAdvice != nil ? 30 : 8 }
 
     var title: String {
         guard let first = names.first else { return String(localized: "Files") }
@@ -662,7 +673,10 @@ final class AppModel {
                     item.outgoing = t
                     item.totalBytes = t.totalBytes
                     t.onStateChange = { s in
+                        // Set before `.failed` on this (the engine's) thread, so read it here, not after the hop.
+                        let failureKind = t.failureKind
                         DispatchQueue.main.async {
+                            if case .failed = s { item.failureKind = failureKind }
                             item.state = s
                             if s == .waiting, item.note != nil, t.receiverShowsNotes == false { item.noteNotShown = true }
                             if s == .transferring { item.lastSample = nil }

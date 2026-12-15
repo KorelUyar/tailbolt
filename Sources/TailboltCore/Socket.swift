@@ -15,6 +15,7 @@ public struct SocketError: Error, CustomStringConvertible {
     public let english: String
     public init(_ message: String) { self.message = message; self.english = message }
     public init(_ message: String, english: String) { self.message = message; self.english = english }
+    public init(kind: Kind, _ message: String, english: String) { self.kind = kind; self.message = message; self.english = english }
     static func errno(_ what: String) -> SocketError {
         SocketError("\(what): \(String(cString: strerror(Foundation.errno)))")
     }

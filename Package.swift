@@ -14,6 +14,8 @@ let package = Package(
         .target(name: "TailboltCore"),
         .executableTarget(name: "Tailbolt", dependencies: ["TailboltCore"]),
         .executableTarget(name: "tailbolt-cli", dependencies: ["TailboltCore"]),
+        // `swift test` (Swift Testing, works with the Command Line Tools alone).
+        .testTarget(name: "TailboltTests", dependencies: ["TailboltCore", "Tailbolt"]),
     ],
     swiftLanguageModes: [.v5]
 )

@@ -7,6 +7,7 @@ scripts/build-app.sh              # universal (arm64 + x86_64) release build →
                                   # TAILBOLT_ARCHS=arm64 for a quicker single-arch build
 scripts/build-app.sh --install    # + copy to /Applications and relaunch
 SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk swift build -c release   # just compile
+DEVELOPER_DIR=/Library/Developer/CommandLineTools SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk swift test   # Tests/ (Swift Testing)
 .build/release/tailbolt-cli peers | send <host[:port]> <paths…> | serve [--port N] [--dir D]
 dist/Tailbolt.app/Contents/MacOS/Tailbolt --snapshot <dir> [files…]   # renders UI surfaces + onboarding pages to PNGs (light+dark)
 # TAILBOLT_DEMO=1 in front swaps the real tailnet for example devices – use it for anything published (docs/screenshots).

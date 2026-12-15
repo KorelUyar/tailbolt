@@ -336,6 +336,8 @@ struct DeviceBubble: View {
     @State private var springWork: DispatchWorkItem?
     @State private var springSent = false
     @State private var declineTick = 0
+    /// Click on a failed tile: the reason and what to do, in a popover (never a silent resend).
+    @State private var showsFailure = false
     @State private var settings = Settings.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -356,7 +358,7 @@ struct DeviceBubble: View {
         if t.isActive { return true }
         switch t.state {
         case .finished: return recent(t, 6)
-        case .declined, .failed: return recent(t, 8)
+        case .declined, .failed: return recent(t, t.resultVisibleSeconds)
         default: return false
         }
     }
@@ -427,9 +429,14 @@ struct DeviceBubble: View {
         .onTapGesture {
             if NSEvent.modifierFlags.contains(.command), let onCommandTap {
                 onCommandTap()
+            } else if failureShown != nil {
+                showsFailure = true
             } else {
                 onTap()
             }
+        }
+        .popover(isPresented: $showsFailure, arrowEdge: .bottom) {
+            if let text = failureShown { FailurePopover(device: device.name, text: text) }
         }
         .onDrop(of: [.fileURL], isTargeted: $targeted) { providers in
             // Spring-loaded send already went out while hovering: the drop is the same intent, not a second one.
@@ -653,7 +660,19 @@ struct DeviceBubble: View {
 
     /// Live transfer status while it is worth showing; nil once the result has faded out.
     private var status: (text: String, color: Color)? {
-        guard let t = transfer else { return nil }
+        transfer.flatMap { Self.status(of: $0, wide: wideWhenActive) }
+    }
+
+    /// The failure (advice, or the plain error) while the tile still shows "Failed" / "Not answering".
+    private var failureShown: String? {
+        guard let t = transfer, case .failed = t.state, status != nil else { return nil }
+        return t.failureAdvice ?? t.statusText
+    }
+
+    static func status(of t: TransferItem, wide wideWhenActive: Bool, now: Date = Date()) -> (text: String, color: Color)? {
+        func recent(_ t: TransferItem, _ seconds: TimeInterval) -> Bool {
+            now.timeIntervalSince(t.finishedAt ?? t.createdAt) < seconds
+        }
         switch t.state {
         case .preparing: return (String(localized: "Preparing…"), .accentColor)
         case .waiting: return (String(localized: "Waiting…"), .accentColor)
@@ -670,8 +689,8 @@ struct DeviceBubble: View {
             return (s, .accentColor)
         case .finishing: return (String(localized: "Finishing…"), .accentColor)
         case .finished: return recent(t, 6) ? (Self.finishedSummary(t), .green) : nil
-        case .declined: return recent(t, 8) ? (String(localized: "Declined"), .red) : nil
-        case .failed: return recent(t, 8) ? (String(localized: "Failed"), .red) : nil
+        case .declined: return recent(t, t.resultVisibleSeconds) ? (String(localized: "Declined"), .red) : nil
+        case .failed: return recent(t, t.resultVisibleSeconds) ? (OutgoingTransfer.tileLabel(t.failureKind), .red) : nil
         case .cancelled: return nil
         }
     }
@@ -710,6 +729,7 @@ struct DeviceBubble: View {
     private var tooltip: String {
         var lines = [device.viaTaildrop ? String(localized: "\(device.name) – via Taildrop (Tailbolt not installed)") : device.name]
         if let owner = device.ownerName { lines[0] += " · \(owner)" }
+        if let failure = failureShown { lines.append(failure) }
         if let badge = PathBadge.make(device: device, transfer: transfer) { lines.append(badge.explanation) }
         if let lz4 = lz4Label { lines.append(String(localized: "\(lz4): what LZ4 compression is saving right now.")) }
         if let keyHint { lines.append(String(localized: "Send: \(keyHint)")) }
@@ -729,6 +749,36 @@ struct DeviceBubble: View {
         if selected { parts.append(String(localized: "selected")) }
         if let keyHint { parts.append(String(localized: "Send: \(keyHint)")) }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// What a click on a failed device tile shows: why, and what to do next.
+struct FailurePopover: View {
+    let device: String
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(String(localized: "Couldn’t send to \(device)"), systemImage: "exclamationmark.triangle.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .labelStyle(FailureLabelStyle())
+            Text(text)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+        }
+        .frame(width: 260, alignment: .leading)
+        .padding(14)
+    }
+
+    private struct FailureLabelStyle: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 6) {
+                configuration.icon.foregroundStyle(.orange)
+                configuration.title
+            }
+        }
     }
 }
 
