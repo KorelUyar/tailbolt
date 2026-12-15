@@ -6,6 +6,10 @@ import Glibc
 #endif
 
 public struct SocketError: Error, CustomStringConvertible {
+    /// Why a connect failed, so callers can say what to do: nobody answered (Tailscale on the receiver drops
+    /// it, or the access rules), or the device answered but nothing listens on Tailbolt's port.
+    public enum Kind: Sendable { case other, timeout, refused }
+    public var kind: Kind = .other
     public let message: String
     /// English text for the peer when this error is reported over the wire; `message` may be localized.
     public let english: String
@@ -145,13 +149,19 @@ public final class Socket: ByteStream {
                     var len = socklen_t(MemoryLayout<Int32>.size)
                     getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len)
                     r = err == 0 ? 0 : -1
-                    if err != 0 { lastError = SocketError(String(localized: "Connection to \(host): \(String(cString: strerror(err)))")) }
+                    if err != 0 {
+                        lastError = SocketError(String(localized: "Connection to \(host): \(String(cString: strerror(err)))"))
+                        if err == ECONNREFUSED { lastError.kind = .refused } else if err == ETIMEDOUT { lastError.kind = .timeout }
+                    }
                 } else {
                     lastError = SocketError(String(localized: "Timed out connecting to \(host)"))
+                    lastError.kind = .timeout
                     r = -1
                 }
             } else if r != 0 {
+                let code = Foundation.errno
                 lastError = .errno("connect")
+                if code == ECONNREFUSED { lastError.kind = .refused } else if code == ETIMEDOUT { lastError.kind = .timeout }
             }
             if r == 0 {
                 _ = fcntl(fd, F_SETFL, flags & ~O_NONBLOCK)
