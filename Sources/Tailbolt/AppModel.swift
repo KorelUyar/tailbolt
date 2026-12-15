@@ -244,7 +244,7 @@ final class AppModel {
     /// Tailscale only knows the path to a peer once traffic flows. Pinging idle peers when a surface opens
     /// upgrades DERP-only paths to direct before the user even picks a device.
     private func nudgeIdlePeers() {
-        guard Date().timeIntervalSince(lastNudge) > 20, let status else { return }
+        guard !demoMode, Date().timeIntervalSince(lastNudge) > 20, let status else { return }
         lastNudge = Date()
         let idle = devices.filter { $0.peer.path == .unknown || $0.peer.path == .relay }.prefix(6).map(\.peer.address)
         guard !idle.isEmpty else { return }

@@ -39,7 +39,12 @@ enum ShakeSensitivity: Int, CaseIterable, Identifiable {
 @MainActor @Observable
 final class Settings {
     static let shared = Settings()
+    #if DEBUG
+    /// `TAILBOLT_DEMO_FAILED`: its own defaults suite, so the demo never reads or writes the real app's settings.
+    private let d: UserDefaults = DemoFailure.isActive ? (UserDefaults(suiteName: DemoFailure.defaultsSuite) ?? .standard) : .standard
+    #else
     private let d = UserDefaults.standard
+    #endif
 
     var downloadDirectory: URL {
         didSet { d.set(downloadDirectory.path, forKey: "downloadDirectory") }

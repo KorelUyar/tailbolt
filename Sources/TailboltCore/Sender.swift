@@ -174,7 +174,7 @@ public final class OutgoingTransfer: TransferBase {
     }
 
     /// What to do when the first connection fails, in words for the person sending.
-    static func connectAdvice(_ e: SocketError, device: String, isMac: Bool) -> SocketError {
+    public static func connectAdvice(_ e: SocketError, device: String, isMac: Bool) -> SocketError {
         switch e.kind {
         case .timeout where !isMac:
             return SocketError(kind: .timeout,

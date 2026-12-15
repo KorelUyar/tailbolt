@@ -467,6 +467,13 @@ struct DeviceBubble: View {
             }
         }
         .contextMenu { favoriteMenu }
+        #if DEBUG
+        .onAppear {
+            // `TAILBOLT_DEMO_FAILED_POPOVER=1`: open the failure popover as if the tile was clicked.
+            guard DemoFailure.showsPopover, failureShown != nil else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showsFailure = true }
+        }
+        #endif
         .help(tooltip)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)

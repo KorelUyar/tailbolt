@@ -8,6 +8,9 @@ scripts/build-app.sh              # universal (arm64 + x86_64) release build →
 scripts/build-app.sh --install    # + copy to /Applications and relaunch
 SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk swift build -c release   # just compile
 DEVELOPER_DIR=/Library/Developer/CommandLineTools SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk swift test   # Tests/ (Swift Testing)
+# Debug builds only: TAILBOLT_DEMO_FAILED=timeout|refused|other [TAILBOLT_DEMO_FAILED_POPOVER=1] <debug binary in a copy of dist/Tailbolt.app> -AppleLanguages '(de)'
+#   shows the shelf with example devices and one failed send to a Mac (+ the click popover). No receiver, no network,
+#   settings in the "tailbolt-demo-failed" defaults suite. Capture only its windows (CGWindowListCopyWindowInfo by PID → screencapture -l).
 .build/release/tailbolt-cli peers | send <host[:port]> <paths…> | serve [--port N] [--dir D]
 dist/Tailbolt.app/Contents/MacOS/Tailbolt --snapshot <dir> [files…]   # renders UI surfaces + onboarding pages to PNGs (light+dark)
 # TAILBOLT_DEMO=1 in front swaps the real tailnet for example devices – use it for anything published (docs/screenshots).

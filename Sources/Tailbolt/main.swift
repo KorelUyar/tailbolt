@@ -12,6 +12,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
         let args = CommandLine.arguments
+        #if DEBUG
+        if DemoFailure.isActive { DemoFailure.run(); return }   // dev/QA: a failed tile in the shelf, no server/network
+        #endif
         if let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count {
             AppModel.shared.refresh()
             // A timer, not DispatchQueue.main: Snapshot spins nested run loops, and the main dispatch queue is not
