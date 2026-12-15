@@ -648,11 +648,13 @@ final class AppModel {
         let lanHint = Settings.shared.lanTurboEnabled && device.peer.path == .lan ? device.peer.directHost : nil
         let compress = Settings.shared.lz4Enabled
         let peerName = device.peer.displayName
+        let peerIsMac = device.peer.os.lowercased() == "macos"
         Task.detached(priority: .userInitiated) {
             do {
                 let t = try OutgoingTransfer(host: host, urls: urls, myName: name)
                 t.peerLANHint = lanHint
                 t.peerName = peerName
+                t.peerIsMac = peerIsMac
                 t.compressionEnabled = compress
                 t.note = note
                 await MainActor.run {

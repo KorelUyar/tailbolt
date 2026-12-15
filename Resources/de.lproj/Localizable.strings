@@ -399,6 +399,7 @@
 "Connection to %@: %@" = "Verbindung zu %@: %@";
 "Timed out connecting to %@" = "Zeitüberschreitung bei Verbindung zu %@";
 "%@ isn’t answering. On that Mac, Tailscale must allow incoming connections (Tailscale menu → Allow incoming connections), and the tailnet’s access rules must let your devices reach it." = "%@ antwortet nicht. Auf diesem Mac muss Tailscale eingehende Verbindungen erlauben (Tailscale-Menü → Allow incoming connections), und die Zugriffsregeln des Tailnets müssen deine Geräte durchlassen.";
+"%@ isn’t answering. On that device, Tailscale must allow incoming connections, and the tailnet’s access rules must let your devices reach it." = "%@ antwortet nicht. Auf diesem Gerät muss Tailscale eingehende Verbindungen erlauben, und die Zugriffsregeln des Tailnets müssen deine Geräte durchlassen.";
 "%@ is online but Tailbolt isn’t open there. Ask them to open Tailbolt." = "%@ ist online, aber Tailbolt ist dort nicht offen. Bitte die Person, Tailbolt zu öffnen.";
 "Timed out" = "Zeitüberschreitung";
 "Port %@ in use" = "Port %@ belegt";
