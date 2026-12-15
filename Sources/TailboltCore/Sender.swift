@@ -100,6 +100,8 @@ public final class OutgoingTransfer: TransferBase {
     public let urls: [URL]
     /// LAN address of the peer known from `tailscale status` (its direct endpoint), if on one of our subnets.
     public var peerLANHint: String?
+    /// The device's name for error messages («MacBook isn't answering»); the host when not set.
+    public var peerName: String?
     /// Adaptive LZ4 on compressible chunks (still needs the receiver's "lz4" capability). Off = raw bytes only.
     public var compressionEnabled = true
     /// Message shown to the recipient on the request card (set before `start()`).
@@ -166,9 +168,27 @@ public final class OutgoingTransfer: TransferBase {
         setState(.cancelled(nil))
     }
 
+    /// What to do when the first connection fails, in words for the person sending.
+    static func connectAdvice(_ e: SocketError, device: String) -> SocketError {
+        switch e.kind {
+        case .timeout:
+            return SocketError(
+                String(localized: "\(device) isn’t answering. On that Mac, Tailscale must allow incoming connections (Tailscale menu → Allow incoming connections), and the tailnet’s access rules must let your devices reach it."),
+                english: "\(device) isn’t answering. On that Mac, Tailscale must allow incoming connections (Tailscale menu → Allow incoming connections), and the tailnet’s access rules must let your devices reach it.")
+        case .refused:
+            return SocketError(
+                String(localized: "\(device) is online but Tailbolt isn’t open there. Ask them to open Tailbolt."),
+                english: "\(device) is online but Tailbolt isn’t open there. Ask them to open Tailbolt.")
+        case .other:
+            return e
+        }
+    }
+
     private func run() {
         do {
-            let control = try Socket.connect(host: host, port: port, timeout: 8)
+            let control: Socket
+            do { control = try Socket.connect(host: host, port: port, timeout: 8) }
+            catch let e as SocketError where e.kind != .other { throw Self.connectAdvice(e, device: peerName ?? host) }
             track(control)
             defer { untrack(control); control.close() }
 
